@@ -372,3 +372,91 @@ export const CONTINUE_PROMPT = stripIndents`
 
 ---
 
+## User Input Enhancement Prompts
+
+### Prompt Enhancer
+
+**File:** `app/routes/api.enhancer.ts`
+
+**API Endpoint:** `POST /api/enhancer`
+
+**Purpose:**
+This prompt is used to improve and enhance user input before it's sent to the main AI assistant. When users click the "Enhance prompt" button (the stars icon) in the chat interface, their input is sent to this endpoint, which uses AI to rewrite and improve the prompt for better results. The enhancement makes prompts more specific, detailed, and likely to produce high-quality responses from the main assistant.
+
+**Key Features:**
+- Improves clarity and specificity of user prompts
+- Accessible via UI button (stars icon) in chat textarea
+- Streaming response for real-time feedback
+- Operates independently from main chat flow
+- Returns only the enhanced prompt without explanations
+- Uses same AI model (Claude Sonnet) as main chat
+
+**User Experience Flow:**
+1. User types a prompt in the chat interface
+2. User clicks "Enhance prompt" button (only enabled when input.length > 0)
+3. Button shows loading state: "Enhancing prompt..."
+4. Enhanced prompt streams back and replaces original input
+5. Button shows success state: "Prompt enhanced"
+6. User can review and edit enhanced prompt before sending
+
+**When it's used:**
+- Triggered by user clicking "Enhance prompt" button in `BaseChat.tsx`
+- Managed by `usePromptEnhancer` hook in client-side code
+- Optional feature - users can send original prompts without enhancement
+- Disabled during enhancement process to prevent duplicate requests
+
+**Technical Implementation:**
+- Uses `streamText()` function with user role message
+- System prompt is applied via `getSystemPrompt()`
+- Response is streamed and parsed in real-time
+- Only the enhanced text is returned (no metadata or explanations)
+
+**Prompt Code:**
+
+```typescript
+// From app/routes/api.enhancer.ts
+const result = await streamText(
+  [
+    {
+      role: 'user',
+      content: stripIndents`
+        I want you to improve the user prompt that is wrapped in \`<original_prompt>\` tags.
+
+        IMPORTANT: Only respond with the improved prompt and nothing else!
+
+        <original_prompt>
+          ${message}
+        </original_prompt>
+      `,
+    },
+  ],
+  context.cloudflare.env,
+);
+```
+
+**Example Enhancement:**
+
+*Original prompt:*
+```
+make a todo app
+```
+
+*Enhanced prompt (typical result):*
+```
+Build a todo application with the following features:
+- Add, edit, and delete tasks
+- Mark tasks as complete/incomplete
+- Persist data using local storage
+- Clean, modern UI with responsive design
+- Use React and Tailwind CSS
+```
+
+**UI Integration:**
+- Button location: Below chat textarea (left side)
+- Icon: `i-bolt:stars` (sparkle icon)
+- States: Idle → Loading → Enhanced
+- Keyboard shortcut: None (click only)
+- Related file: `app/lib/hooks/usePromptEnhancer.ts`
+
+---
+
