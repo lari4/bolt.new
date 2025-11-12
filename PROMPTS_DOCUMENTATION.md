@@ -460,3 +460,151 @@ Build a todo application with the following features:
 
 ---
 
+## Example Prompts for Users
+
+### Pre-defined Example Prompts
+
+**File:** `app/components/chat/BaseChat.tsx`
+
+**Constant:** `EXAMPLE_PROMPTS`
+
+**Purpose:**
+These are suggestion prompts displayed to users when they first open the application (before starting a chat). They serve as inspiration and examples of what users can ask Bolt to build. These prompts are clickable and will immediately populate the chat input and send the message when clicked. They demonstrate the range of projects Bolt can handle, from simple tasks to full applications.
+
+**Key Features:**
+- Displayed only when `chatStarted === false` (initial state)
+- Shown below the "Where ideas begin" welcome message
+- 5 curated examples covering different use cases
+- Clickable - clicking sends the prompt immediately
+- Fade effect applied to create visual interest
+- Examples range from simple questions to full app builds
+- Cover different frameworks and complexity levels
+
+**When it's used:**
+- Displayed on initial page load before any chat interaction
+- Visible on the main chat screen in the center-bottom area
+- Hidden once user starts chatting (sends first message)
+- Helps onboard new users by showing capabilities
+
+**Display Location:**
+- Rendered in `BaseChat.tsx` below the chat input
+- Positioned at `mt-8` (margin-top) from input area
+- Centered horizontally with `max-w-xl mx-auto`
+- Styled with fade mask effect: `[mask-image:linear-gradient(to_bottom,black_0%,transparent_180%)]`
+- Mask removed on hover for full visibility
+
+**User Interaction:**
+- Each prompt is a clickable button
+- On click: Calls `sendMessage(event, examplePrompt.text)`
+- Immediately sends the prompt without user editing
+- Transitions to chat mode after sending
+
+**Prompt Code:**
+
+```typescript
+// From app/components/chat/BaseChat.tsx
+const EXAMPLE_PROMPTS = [
+  { text: 'Build a todo app in React using Tailwind' },
+  { text: 'Build a simple blog using Astro' },
+  { text: 'Create a cookie consent form using Material UI' },
+  { text: 'Make a space invaders game' },
+  { text: 'How do I center a div?' },
+];
+```
+
+**Prompt Analysis:**
+
+1. **"Build a todo app in React using Tailwind"**
+   - Type: Full application build
+   - Technologies: React, Tailwind CSS
+   - Complexity: Medium
+   - Demonstrates: Component creation, state management, styling
+
+2. **"Build a simple blog using Astro"**
+   - Type: Full application build
+   - Technologies: Astro (static site generator)
+   - Complexity: Medium
+   - Demonstrates: Modern framework support, content-focused apps
+
+3. **"Create a cookie consent form using Material UI"**
+   - Type: Component creation
+   - Technologies: Material UI, React
+   - Complexity: Low-Medium
+   - Demonstrates: UI library integration, specific component
+
+4. **"Make a space invaders game"**
+   - Type: Game development
+   - Technologies: Likely HTML5 Canvas, JavaScript
+   - Complexity: Medium-High
+   - Demonstrates: Game logic, animation, event handling
+
+5. **"How do I center a div?"**
+   - Type: Simple question/code snippet
+   - Technologies: CSS/HTML
+   - Complexity: Very Low
+   - Demonstrates: Bolt can answer simple coding questions
+
+**Design Rationale:**
+- Mix of questions and build requests shows versatility
+- Different frameworks showcase broad compatibility
+- Range from simple (centering div) to complex (game) appeals to all skill levels
+- Specific technology mentions (React, Tailwind, Astro, Material UI) show framework awareness
+- Fun example (Space Invaders) makes the tool approachable
+
+**UI Rendering Code:**
+
+```typescript
+{!chatStarted && (
+  <div id="examples" className="relative w-full max-w-xl mx-auto mt-8 flex justify-center">
+    <div className="flex flex-col space-y-2 [mask-image:linear-gradient(to_bottom,black_0%,transparent_180%)] hover:[mask-image:none]">
+      {EXAMPLE_PROMPTS.map((examplePrompt, index) => {
+        return (
+          <button
+            key={index}
+            onClick={(event) => {
+              sendMessage?.(event, examplePrompt.text);
+            }}
+            className="group flex items-center w-full gap-2 justify-center bg-transparent text-bolt-elements-textTertiary hover:text-bolt-elements-textPrimary transition-theme"
+          >
+            {examplePrompt.text}
+            <div className="i-ph:arrow-bend-down-left" />
+          </button>
+        );
+      })}
+    </div>
+  </div>
+)}
+```
+
+---
+
+## Summary
+
+This document covered all AI prompts in the Bolt.new application:
+
+### System Level (1 prompt)
+- **Main System Prompt**: Defines Bolt's identity, constraints, and behavior (279 lines)
+
+### Dialog Management (1 prompt)
+- **Continue Prompt**: Handles token limit continuations (3 lines)
+
+### User Enhancement (1 prompt)
+- **Prompt Enhancer**: Improves user input quality (API endpoint)
+
+### User Examples (5 prompts)
+- Pre-defined example prompts for user inspiration
+
+### Key Technologies
+- **AI Model**: Claude 3.5 Sonnet (Anthropic)
+- **Token Limit**: 8,192 per response
+- **Max Segments**: 2 (original + 1 continuation)
+- **Environment**: WebContainer (browser-based Node.js)
+
+### Total Prompts: 8
+- 1 System prompt
+- 1 Dialog management prompt
+- 1 Enhancement prompt
+- 5 Example prompts
+
+All prompts work together to create a seamless AI-powered development experience within the browser-based WebContainer environment.
+
