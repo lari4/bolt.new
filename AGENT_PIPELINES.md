@@ -241,3 +241,343 @@ This document describes all agent pipelines and workflows in the Bolt.new applic
 
 ---
 
+## Prompt Enhancement Pipeline
+
+**Purpose:** Optional feature that uses AI to improve user prompts before sending them to the main chat, making them more specific, detailed, and likely to produce better results.
+
+**Files Involved:**
+- `app/components/chat/BaseChat.tsx` - Enhancement button UI
+- `app/lib/hooks/usePromptEnhancer.ts` - Enhancement hook
+- `app/routes/api.enhancer.ts` - Enhancement API endpoint
+
+### Flow Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      USER INITIATES ENHANCEMENT                           │
+└──────────────────────────────┬──────────────────────────────────────────┘
+                               │
+                               ↓
+                    ┌──────────────────────┐
+                    │  User types message  │
+                    │   in chat textarea   │
+                    │  (e.g., "todo app")  │
+                    └──────────┬───────────┘
+                               │
+                               ↓
+                    ┌──────────────────────┐
+                    │ User clicks sparkle  │
+                    │  "Enhance prompt"    │
+                    │   button (⭐ icon)   │
+                    └──────────┬───────────┘
+                               │
+                               ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│                       UI STATE CHANGES                                    │
+│  File: app/components/chat/BaseChat.tsx                                  │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  Button state → LOADING                                                   │
+│  Button text → "Enhancing prompt..."                                     │
+│  Button disabled → true                                                   │
+│  Loading spinner displayed                                               │
+│                                                                           │
+└──────────────────────────────┬───────────────────────────────────────────┘
+                               │
+                               ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    ENHANCEMENT HOOK TRIGGERED                             │
+│  File: app/lib/hooks/usePromptEnhancer.ts                               │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  enhancePrompt(input, callback) called                                   │
+│     ↓                                                                     │
+│  setState:                                                                │
+│    • enhancingPrompt = true                                              │
+│    • promptEnhanced = false                                              │
+│     ↓                                                                     │
+│  Fetch request to /api/enhancer                                          │
+│                                                                           │
+└──────────────────────────────┬───────────────────────────────────────────┘
+                               │
+                               ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    API REQUEST TO /api/enhancer                           │
+│  File: app/routes/api.enhancer.ts                                       │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  POST /api/enhancer                                                       │
+│  Body: { message: "todo app" }                                           │
+│     ↓                                                                     │
+│  streamText() called with:                                               │
+│    ┌────────────────────────────────────────────────────────┐           │
+│    │ messages: [                                            │           │
+│    │   {                                                    │           │
+│    │     role: 'user',                                      │           │
+│    │     content: stripIndents`                             │           │
+│    │       I want you to improve the user prompt            │           │
+│    │       that is wrapped in <original_prompt> tags.       │           │
+│    │                                                         │           │
+│    │       IMPORTANT: Only respond with the                 │           │
+│    │       improved prompt and nothing else!                │           │
+│    │                                                         │           │
+│    │       <original_prompt>                                │           │
+│    │         todo app                                       │           │
+│    │       </original_prompt>                               │           │
+│    │     `                                                   │           │
+│    │   }                                                    │           │
+│    │ ]                                                      │           │
+│    └────────────────────────────────────────────────────────┘           │
+│     ↓                                                                     │
+│  Note: Uses getSystemPrompt() for system context                        │
+│                                                                           │
+└──────────────────────────────┬───────────────────────────────────────────┘
+                               │
+                               ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│                        AI MODEL PROCESSING                                │
+│  Provider: Anthropic Claude 3.5 Sonnet                                   │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  Input:                                                                   │
+│    • System Prompt (Bolt's identity & constraints)                       │
+│    • Enhancement instruction                                             │
+│    • Original user prompt wrapped in tags                                │
+│     ↓                                                                     │
+│  AI analyzes and improves the prompt:                                    │
+│    • Adds specificity                                                    │
+│    • Includes technical details                                          │
+│    • Specifies technologies                                              │
+│    • Defines features and requirements                                   │
+│     ↓                                                                     │
+│  Example Output:                                                          │
+│    "Build a todo application with the following features:                │
+│     - Add, edit, and delete tasks                                        │
+│     - Mark tasks as complete/incomplete                                  │
+│     - Persist data using local storage                                   │
+│     - Clean, modern UI with responsive design                            │
+│     - Use React and Tailwind CSS"                                        │
+│                                                                           │
+└──────────────────────────────┬───────────────────────────────────────────┘
+                               │
+                               ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    STREAMING RESPONSE PROCESSING                          │
+│  File: app/routes/api.enhancer.ts                                       │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  Response stream → TransformStream                                       │
+│     ↓                                                                     │
+│  Transform function:                                                      │
+│    • Decode chunks                                                       │
+│    • Split by newlines                                                   │
+│    • Filter empty lines                                                  │
+│    • Parse stream parts (parseStreamPart)                               │
+│    • Extract values                                                      │
+│    • Join text                                                           │
+│    • Re-encode                                                           │
+│     ↓                                                                     │
+│  Return StreamingTextResponse                                            │
+│                                                                           │
+└──────────────────────────────┬───────────────────────────────────────────┘
+                               │
+                               ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│                         CLIENT RECEIVES STREAM                            │
+│  File: app/lib/hooks/usePromptEnhancer.ts                               │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  Read stream chunks:                                                     │
+│    let enhancedText = ''                                                 │
+│    while (!done) {                                                       │
+│      chunk = await reader.read()                                         │
+│      enhancedText += decode(chunk)                                       │
+│      callback(enhancedText)  // Update textarea in real-time            │
+│    }                                                                      │
+│     ↓                                                                     │
+│  On completion:                                                           │
+│    • enhancingPrompt = false                                             │
+│    • promptEnhanced = true                                               │
+│                                                                           │
+└──────────────────────────────┬───────────────────────────────────────────┘
+                               │
+                               ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│                           UI UPDATE                                       │
+│  File: app/components/chat/BaseChat.tsx                                  │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  Textarea content replaced with enhanced prompt                          │
+│     ↓                                                                     │
+│  Button state → ENHANCED                                                  │
+│  Button text → "Prompt enhanced" (with checkmark)                        │
+│  Button accent styling applied                                           │
+│     ↓                                                                     │
+│  User can now:                                                            │
+│    • Review enhanced prompt                                              │
+│    • Edit further if needed                                              │
+│    • Send to main chat                                                   │
+│    • Enhance again (button re-enabled)                                   │
+│                                                                           │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+### Data Flow Details
+
+#### 1. User Trigger
+- **Action**: Click on stars button (⭐)
+- **Condition**: Button only enabled when `input.length > 0`
+- **State Change**: `enhancingPrompt = true`
+
+#### 2. API Request
+```typescript
+POST /api/enhancer
+Headers: {
+  'Content-Type': 'application/json'
+}
+Body: {
+  message: "todo app"
+}
+```
+
+#### 3. Enhancement Prompt Structure
+```typescript
+{
+  role: 'user',
+  content: `
+    I want you to improve the user prompt that is wrapped in \`<original_prompt>\` tags.
+
+    IMPORTANT: Only respond with the improved prompt and nothing else!
+
+    <original_prompt>
+      ${originalMessage}
+    </original_prompt>
+  `
+}
+```
+
+#### 4. AI Processing
+- **System Context**: Full Bolt system prompt applied
+- **Task**: Enhance clarity, specificity, and completeness
+- **Constraints**: Return only improved prompt (no explanations)
+
+#### 5. Streaming Enhancement
+- **Method**: Server-Sent Events (SSE)
+- **Real-time**: Textarea updates as text streams
+- **User Experience**: See enhancement build character by character
+
+#### 6. UI State Progression
+```
+IDLE → LOADING → ENHANCED → IDLE (after send)
+ ⭐  → ⌛ + "Enhancing..." → ✓ + "Prompt enhanced" → ⭐
+```
+
+### Enhancement Examples
+
+#### Example 1: Simple Request
+**Original:**
+```
+todo app
+```
+
+**Enhanced:**
+```
+Build a todo application with the following features:
+- Add, edit, and delete tasks
+- Mark tasks as complete/incomplete
+- Persist data using local storage
+- Clean, modern UI with responsive design
+- Use React and Tailwind CSS
+```
+
+#### Example 2: Vague Request
+**Original:**
+```
+make a game
+```
+
+**Enhanced:**
+```
+Create an interactive browser-based game with:
+- Game mechanics (define specific game type like Snake, Pong, or platformer)
+- Score tracking and display
+- Keyboard/mouse controls
+- Start, pause, and restart functionality
+- HTML5 Canvas for rendering
+- Responsive design for different screen sizes
+```
+
+#### Example 3: Already Specific
+**Original:**
+```
+Build a React dashboard with charts using Chart.js, dark mode toggle, and responsive sidebar navigation
+```
+
+**Enhanced:**
+```
+Create a React dashboard application with:
+- Interactive data visualization using Chart.js (line, bar, pie charts)
+- Dark/light theme toggle with persistent preference (localStorage)
+- Responsive sidebar navigation that collapses on mobile
+- Dashboard widgets displaying key metrics
+- Modern UI with Tailwind CSS
+- TypeScript for type safety
+```
+
+### Key Features
+
+1. **Optional Enhancement**: Users can skip and send original prompt
+2. **Real-time Streaming**: See enhancement build up progressively
+3. **Editable Results**: Users can modify enhanced prompt before sending
+4. **Visual Feedback**: Clear UI states (loading, enhanced, idle)
+5. **Multiple Enhancements**: Can enhance same prompt multiple times
+
+### Technical Implementation
+
+**Hook State Management:**
+```typescript
+const [enhancingPrompt, setEnhancingPrompt] = useState(false);
+const [promptEnhanced, setPromptEnhanced] = useState(false);
+
+const enhancePrompt = async (input: string, callback: (enhanced: string) => void) => {
+  setEnhancingPrompt(true);
+  setPromptEnhanced(false);
+
+  // Fetch and stream response
+  const reader = response.body?.getReader();
+  let enhanced = '';
+
+  while (!done) {
+    const chunk = await reader.read();
+    enhanced += decode(chunk);
+    callback(enhanced); // Update UI in real-time
+  }
+
+  setEnhancingPrompt(false);
+  setPromptEnhanced(true);
+};
+```
+
+**Stream Processing:**
+```typescript
+const transformStream = new TransformStream({
+  transform(chunk, controller) {
+    const processedChunk = decoder
+      .decode(chunk)
+      .split('\n')
+      .filter((line) => line !== '')
+      .map(parseStreamPart)
+      .map((part) => part.value)
+      .join('');
+
+    controller.enqueue(encoder.encode(processedChunk));
+  },
+});
+```
+
+### Related Pipelines
+- Main Chat Pipeline (enhanced prompt feeds into this)
+- Streaming Pipeline (uses same streaming infrastructure)
+
+---
+
