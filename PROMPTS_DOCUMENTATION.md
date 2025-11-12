@@ -323,3 +323,52 @@ Here are some examples of correct usage of artifacts:
 
 ---
 
+## Dialog Management Prompts
+
+### Continue Prompt
+
+**File:** `app/lib/.server/llm/prompts.ts`
+
+**Constant:** `CONTINUE_PROMPT`
+
+**Purpose:**
+This prompt is used to instruct the AI to continue its previous response when the token limit (8192 tokens) has been reached. It ensures seamless continuation of long responses without repeating content or losing context. The prompt is automatically injected by the chat API when the AI's response finishes with a `finishReason` of `'length'`, indicating the response was cut off due to token limits.
+
+**Key Features:**
+- Automatically triggered when max tokens are reached
+- Prevents content repetition
+- Maintains response continuity
+- Instructs AI to pick up exactly where it left off
+- Prevents re-outputting artifact and action tags
+- Limited to MAX_RESPONSE_SEGMENTS (2) total continuations
+
+**When it's used:**
+- In `/api/chat` endpoint when `finishReason === 'length'`
+- Added as a user message after the assistant's truncated response
+- Triggers a new streaming request with the continuation
+- Maximum of 2 response segments (original + 1 continuation)
+
+**Technical Flow:**
+1. AI generates response and hits 8192 token limit
+2. System detects `finishReason: 'length'`
+3. Assistant's partial response is added to message history
+4. `CONTINUE_PROMPT` is added as user message
+5. New streaming request initiated with updated message history
+6. AI continues from exactly where it stopped
+
+**Prompt Code:**
+
+```typescript
+export const CONTINUE_PROMPT = stripIndents`
+  Continue your prior response. IMPORTANT: Immediately begin from where you left off without any interruptions.
+  Do not repeat any content, including artifact and action tags.
+`;
+```
+
+**Related Configuration:**
+- `MAX_TOKENS = 8192` (from `constants.ts`)
+- `MAX_RESPONSE_SEGMENTS = 2` (from `constants.ts`)
+- Implementation in: `app/routes/api.chat.ts` lines 19-38
+
+---
+
